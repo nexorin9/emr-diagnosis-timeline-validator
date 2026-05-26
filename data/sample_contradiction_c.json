@@ -1,0 +1,18 @@
+{
+  "description": "矛盾病例样例C：主诊断胆结石 + 住院10日未手术（应触发INFO）",
+  "patient_id": "<PATIENT_ID_C>",
+  "admission_times": 1,
+  "admission_time": "2024-01-10T08:00:00",
+  "discharge_time": "2024-01-20T10:00:00",
+  "primary_diagnosis_code": "K80.2",
+  "primary_diagnosis_name": "胆结石伴慢性胆囊炎",
+  "primary_diagnosis_time": "2024-01-10T09:00:00",
+  "events": [
+    {
+      "event_type": "DIAGNOSIS_ADMISSION",
+      "event_time": "2024-01-10T09:00:00",
+      "diagnosis_code": "K80.2",
+      "diagnosis_name": "胆结石伴慢性胆囊炎"
+    }
+  ]
+}

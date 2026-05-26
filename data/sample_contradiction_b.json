@@ -1,0 +1,18 @@
+{
+  "description": "矛盾病例样例B：主诊断阑尾炎 + 3日内未开血常规（应触发WARNING）",
+  "patient_id": "<PATIENT_ID_B>",
+  "admission_times": 1,
+  "admission_time": "2024-01-20T08:00:00",
+  "discharge_time": "2024-01-28T10:00:00",
+  "primary_diagnosis_code": "K35.9",
+  "primary_diagnosis_name": "急性阑尾炎",
+  "primary_diagnosis_time": "2024-01-20T10:00:00",
+  "events": [
+    {
+      "event_type": "DIAGNOSIS_ADMISSION",
+      "event_time": "2024-01-20T10:00:00",
+      "diagnosis_code": "K35.9",
+      "diagnosis_name": "急性阑尾炎"
+    }
+  ]
+}

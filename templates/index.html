@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>病历时间线矛盾检测系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+        .header p {
+            opacity: 0.9;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+        .card-title {
+            font-size: 1.2rem;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+        label {
+            display: block;
+            font-weight: 500;
+            color: #555;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+        input[type="text"],
+        input[type="number"],
+        input[type="datetime-local"],
+        textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        textarea {
+            min-height: 120px;
+            font-family: monospace;
+            resize: vertical;
+        }
+        .btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        .btn-file {
+            background: #28a745;
+        }
+        .btn-file:hover {
+            background: #218838;
+            box-shadow: 0 5px 20px rgba(40, 167, 69, 0.4);
+        }
+        .or-divider {
+            text-align: center;
+            margin: 20px 0;
+            color: #888;
+            font-size: 0.9rem;
+        }
+        .result-card {
+            display: none;
+        }
+        .result-card.show {
+            display: block;
+        }
+        .result-summary {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .result-badge {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .badge-success {
+            background: #d4edda;
+            color: #155724;
+        }
+        .badge-warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+        .badge-danger {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .badge-info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+        .severity-CRITICAL { color: #dc3545; font-weight: bold; }
+        .severity-WARNING { color: #fd7e14; font-weight: bold; }
+        .severity-INFO { color: #0d6efd; }
+        .contradiction-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .contradiction-table th,
+        .contradiction-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        .contradiction-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #555;
+        }
+        .contradiction-table tr:hover {
+            background: #f8f9fa;
+        }
+        .no-contradiction {
+            text-align: center;
+            padding: 40px;
+            color: #28a745;
+        }
+        .no-contradiction .icon {
+            font-size: 3rem;
+            display: block;
+            margin-bottom: 10px;
+        }
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+        .loading.show {
+            display: block;
+        }
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .info-text {
+            font-size: 0.85rem;
+            color: #888;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>病历时间线矛盾检测系统</h1>
+            <p>上传病历数据，自动检测时间线矛盾并生成报告</p>
+        </div>
+
+        <div class="card">
+            <h2 class="card-title">上传病历数据</h2>
+
+            <div id="errorMessage" class="error-message" style="display:none;"></div>
+
+            <form id="manualForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="patient_id">患者ID *</label>
+                        <input type="text" id="patient_id" name="patient_id" required placeholder="如: <PATIENT_ID>">
+                    </div>
+                    <div class="form-group">
+                        <label for="admission_times">住院次数</label>
+                        <input type="number" id="admission_times" name="admission_times" value="1" min="1">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="admission_time">入院时间 *</label>
+                        <input type="datetime-local" id="admission_time" name="admission_time" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="discharge_time">出院时间 *</label>
+                        <input type="datetime-local" id="discharge_time" name="discharge_time" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="primary_diagnosis_code">主诊断编码 *</label>
+                        <input type="text" id="primary_diagnosis_code" name="primary_diagnosis_code" required placeholder="如: J18">
+                    </div>
+                    <div class="form-group">
+                        <label for="primary_diagnosis_name">主诊断名称 *</label>
+                        <input type="text" id="primary_diagnosis_name" name="primary_diagnosis_name" required placeholder="如: 肺炎">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="primary_diagnosis_time">主诊断录入时间 *</label>
+                    <input type="datetime-local" id="primary_diagnosis_time" name="primary_diagnosis_time" required>
+                </div>
+                <div class="form-group">
+                    <label for="events_json">事件列表 (JSON格式) *</label>
+                    <textarea id="events_json" name="events_json" required placeholder='[{"event_type": "ORDER_ANTIBIOTIC", "event_time": "2024-01-15 10:00:00", "order_code": "MED001", "order_name": "头孢曲松"}]'></textarea>
+                    <p class="info-text">event_type 可选值: DIAGNOSIS_ADMISSION, DIAGNOSIS_DISCHARGE, ORDER_ANTIBIOTIC, ORDER_OTHER, LAB_ORDER, LAB_RESULT, SURGERY_START</p>
+                </div>
+                <button type="submit" class="btn">提交验证</button>
+            </form>
+
+            <div class="or-divider">— 或 —</div>
+
+            <form id="fileForm">
+                <div class="form-group">
+                    <label for="json_file">上传 JSON 文件</label>
+                    <input type="file" id="json_file" name="json_file" accept=".json" style="display:none;" onchange="handleFileSelect(event)">
+                    <button type="button" class="btn btn-file" onclick="document.getElementById('json_file').click()">选择文件</button>
+                    <span id="fileName" style="margin-left: 10px; color: #666;"></span>
+                </div>
+                <button type="submit" class="btn btn-file" id="fileSubmitBtn" disabled>上传并验证</button>
+            </form>
+        </div>
+
+        <div class="card loading" id="loadingCard">
+            <div class="spinner"></div>
+            <p>正在验证病历数据...</p>
+        </div>
+
+        <div class="card result-card" id="resultCard">
+            <h2 class="card-title">验证结果</h2>
+
+            <div class="result-summary" id="resultSummary"></div>
+
+            <div id="resultContent"></div>
+        </div>
+    </div>
+
+    <script>
+        // 处理手动表单提交
+        document.getElementById('manualForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            await submitForm();
+        });
+
+        // 处理文件表单提交
+        document.getElementById('fileForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const fileInput = document.getElementById('json_file');
+            if (!fileInput.files[0]) {
+                showError('请先选择 JSON 文件');
+                return;
+            }
+            await submitFile(fileInput.files[0]);
+        });
+
+        // 处理文件选择
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            document.getElementById('fileName').textContent = file ? file.name : '';
+            document.getElementById('fileSubmitBtn').disabled = !file;
+        }
+
+        // 显示错误信息
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            setTimeout(() => {
+                errorDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        // 提交手动表单
+        async function submitForm() {
+            const loadingCard = document.getElementById('loadingCard');
+            const resultCard = document.getElementById('resultCard');
+
+            loadingCard.classList.add('show');
+            resultCard.classList.remove('show');
+
+            const formData = {
+                patient_id: document.getElementById('patient_id').value,
+                admission_times: parseInt(document.getElementById('admission_times').value) || 1,
+                admission_time: document.getElementById('admission_time').value,
+                discharge_time: document.getElementById('discharge_time').value,
+                primary_diagnosis_code: document.getElementById('primary_diagnosis_code').value,
+                primary_diagnosis_name: document.getElementById('primary_diagnosis_name').value,
+                primary_diagnosis_time: document.getElementById('primary_diagnosis_time').value,
+                events_json: document.getElementById('events_json').value
+            };
+
+            try {
+                const response = await fetch('/validate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: new URLSearchParams(formData)
+                });
+
+                const result = await response.json();
+                displayResult(result);
+            } catch (error) {
+                showError('提交失败: ' + error.message);
+            } finally {
+                loadingCard.classList.remove('show');
+            }
+        }
+
+        // 提交文件
+        async function submitFile(file) {
+            const loadingCard = document.getElementById('loadingCard');
+            const resultCard = document.getElementById('resultCard');
+
+            loadingCard.classList.add('show');
+            resultCard.classList.remove('show');
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/validate/json', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                displayResult(result);
+            } catch (error) {
+                showError('上传失败: ' + error.message);
+            } finally {
+                loadingCard.classList.remove('show');
+            }
+        }
+
+        // 显示结果
+        function displayResult(result) {
+            const resultCard = document.getElementById('resultCard');
+            const resultSummary = document.getElementById('resultSummary');
+            const resultContent = document.getElementById('resultContent');
+
+            resultCard.classList.add('show');
+
+            if (!result.success) {
+                resultSummary.innerHTML = '<div class="badge-danger">验证失败</div>';
+                resultContent.innerHTML = `<div class="error-message">${result.error}</div>`;
+                return;
+            }
+
+            const total = result.total_contradictions;
+            let summaryHtml = `<span class="result-badge badge-success">患者: ${result.patient_id}</span>`;
+            summaryHtml += `<span class="result-badge badge-info">主诊断: ${result.primary_diagnosis}</span>`;
+
+            if (total === 0) {
+                summaryHtml += '<span class="result-badge badge-success">未发现矛盾</span>';
+            } else {
+                const criticalCount = result.contradictions.filter(c => c.severity === 'CRITICAL').length;
+                const warningCount = result.contradictions.filter(c => c.severity === 'WARNING').length;
+                const infoCount = result.contradictions.filter(c => c.severity === 'INFO').length;
+
+                if (criticalCount > 0) {
+                    summaryHtml += `<span class="result-badge badge-danger">严重: ${criticalCount}</span>`;
+                }
+                if (warningCount > 0) {
+                    summaryHtml += `<span class="result-badge badge-warning">警告: ${warningCount}</span>`;
+                }
+                if (infoCount > 0) {
+                    summaryHtml += `<span class="result-badge badge-info">参考: ${infoCount}</span>`;
+                }
+            }
+
+            resultSummary.innerHTML = summaryHtml;
+
+            if (total === 0) {
+                resultContent.innerHTML = `
+                    <div class="no-contradiction">
+                        <span class="icon">✓</span>
+                        <span>恭喜！未发现时间线矛盾</span>
+                    </div>
+                `;
+            } else {
+                let tableHtml = `
+                    <table class="contradiction-table">
+                        <thead>
+                            <tr>
+                                <th>严重等级</th>
+                                <th>矛盾类型</th>
+                                <th>说明</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+                result.contradictions.forEach(c => {
+                    const severityClass = 'severity-' + c.severity;
+                    const severityLabel = {
+                        'CRITICAL': '严重',
+                        'WARNING': '警告',
+                        'INFO': '参考'
+                    }[c.severity] || c.severity;
+
+                    tableHtml += `
+                        <tr>
+                            <td class="${severityClass}">${severityLabel}</td>
+                            <td>${c.type}</td>
+                            <td>${c.description}</td>
+                        </tr>
+                    `;
+                });
+
+                tableHtml += '</tbody></table>';
+                resultContent.innerHTML = tableHtml;
+            }
+        }
+    </script>
+</body>
+</html>

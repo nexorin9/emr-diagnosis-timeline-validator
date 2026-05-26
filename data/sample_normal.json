@@ -1,0 +1,36 @@
+{
+  "description": "正常病例样例：主诊断肺炎 + 入院首日有抗生素医嘱",
+  "patient_id": "<PATIENT_ID>",
+  "admission_times": 1,
+  "admission_time": "2024-01-15T09:00:00",
+  "discharge_time": "2024-01-22T10:00:00",
+  "primary_diagnosis_code": "J18.9",
+  "primary_diagnosis_name": "肺炎",
+  "primary_diagnosis_time": "2024-01-15T10:30:00",
+  "events": [
+    {
+      "event_type": "ORDER_ANTIBIOTIC",
+      "event_time": "2024-01-15T14:00:00",
+      "order_code": "ORD001",
+      "order_name": "注射用头孢曲松钠"
+    },
+    {
+      "event_type": "LAB_ORDER",
+      "event_time": "2024-01-15T10:00:00",
+      "lab_code": "LAB001",
+      "lab_name": "血常规"
+    },
+    {
+      "event_type": "LAB_ORDER",
+      "event_time": "2024-01-15T10:05:00",
+      "lab_code": "LAB002",
+      "lab_name": "C反应蛋白"
+    },
+    {
+      "event_type": "DIAGNOSIS_ADMISSION",
+      "event_time": "2024-01-15T10:30:00",
+      "diagnosis_code": "J18.9",
+      "diagnosis_name": "肺炎"
+    }
+  ]
+}
